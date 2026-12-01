@@ -415,63 +415,51 @@ def lambda_handler(event, context):
 ```
 Click Deploy.
 
-9. Step 6 – Test Both Lambda Functions
+## 9. Step 6 – Test Both Lambda Functions
 
 Before configuring schedules, test both functions manually.
 
-Test Auto-Stop
+### Test Auto-Stop
 
-Ensure both Dev instances are running.
+1. Ensure both Dev instances are running.
+2. Open `ec2-auto-stop`.
+3. Navigate to the Test tab.
+4. Create a test event with an empty JSON payload.
 
-Open ec2-auto-stop.
-
-Navigate to the Test tab.
-
-Create a test event with an empty JSON payload.
-
+```json
 {}
+```
 
-Execute the test.
-
-Check the execution result.
-
-Navigate to EC2 and verify that both Dev instances transition to Stopped.
-
-Check your email for the SNS notification.
+5. Execute the test.
+6. Check the execution result.
+7. Navigate to EC2 and verify that both Dev instances transition to Stopped.
+8. Check your email for the SNS notification.
 
 Expected result:
 
-Dev Instance 1: Stopped.
+- Dev Instance 1: Stopped.
+- Dev Instance 2: Stopped.
+- Prod Instance: Running.
 
-Dev Instance 2: Stopped.
+### Test Auto-Start
 
-Prod Instance: Running.
-
-Test Auto-Start
-
-Ensure both Dev instances are stopped.
-
-Open ec2-auto-start.
-
-Execute the same empty JSON test event.
-
-Verify that both Dev instances transition to Running.
-
-Check your email for the SNS notification.
+1. Ensure both Dev instances are stopped.
+2. Open `ec2-auto-start`.
+3. Execute the same empty JSON test event.
+4. Verify that both Dev instances transition to Running.
+5. Check your email for the SNS notification.
 
 Expected result:
 
-Dev Instance 1: Running.
+- Dev Instance 1: Running.
+- Dev Instance 2: Running.
+- Prod Instance: Unaffected.
 
-Dev Instance 2: Running.
-
-Prod Instance: Unaffected.
-
-10. Step 7 – Configure EventBridge Scheduler
+## 10. Step 7 – Configure EventBridge Scheduler
 
 We will create two separate schedules.
 
-A. Create the Auto-Start Schedule
+### A. Create the Auto-Start Schedule
 
 Navigate to:
 
@@ -479,103 +467,65 @@ Amazon EventBridge → Scheduler → Schedules → Create schedule.
 
 Configure:
 
-Setting
-
-Value
-
-Schedule name
-
-stop-project-auto-start
-
-Schedule type
-
-Recurring
-
-Frequency
-
-Daily
-
-Time
-
-09:00 AM
-
-Timezone
-
-Asia/Kolkata
-
-Flexible time window
-
-Off
+| Setting | Value |
+|---|---|
+| Schedule name | stop-project-auto-start |
+| Schedule type | Recurring |
+| Frequency | Daily |
+| Time | 09:00 AM |
+| Timezone | Asia/Kolkata |
+| Flexible time window | Off |
 
 Cron expression:
 
+```text
 cron(0 9 * * ? *)
+```
 
 Target configuration:
 
-Target API: AWS Lambda Invoke.
-
-Lambda function: ec2-auto-start.
-
-Payload: {}.
+- Target API: AWS Lambda Invoke.
+- Lambda function: `ec2-auto-start`.
+- Payload: `{}`.
 
 For execution permissions, create a new IAM role for the schedule or select an appropriately configured existing role.
 
 Create the schedule.
 
-B. Create the Auto-Stop Schedule
+### B. Create the Auto-Stop Schedule
 
 Create another schedule with:
 
-Setting
-
-Value
-
-Schedule name
-
-stop-project-auto-stop
-
-Schedule type
-
-Recurring
-
-Frequency
-
-Daily
-
-Time
-
-09:00 PM
-
-Timezone
-
-Asia/Kolkata
-
-Flexible time window
-
-Off
+| Setting | Value |
+|---|---|
+| Schedule name | stop-project-auto-stop |
+| Schedule type | Recurring |
+| Frequency | Daily |
+| Time | 09:00 PM |
+| Timezone | Asia/Kolkata |
+| Flexible time window | Off |
 
 Cron expression:
 
+```text
 cron(0 21 * * ? *)
+```
 
 Target configuration:
 
-Target API: AWS Lambda Invoke.
-
-Lambda function: ec2-auto-stop.
-
-Payload: {}.
+- Target API: AWS Lambda Invoke.
+- Lambda function: `ec2-auto-stop`.
+- Payload: `{}`.
 
 Configure the Scheduler execution role and create the schedule.
 
-Important: EventBridge Scheduler uses its own execution role to invoke Lambda. This is separate from the Lambda execution role used to access EC2 and SNS.
+**Important:** EventBridge Scheduler uses its own execution role to invoke Lambda. This is separate from the Lambda execution role used to access EC2 and SNS.
 
-11. Step 8 – Configure CloudWatch Logging
+## 11. Step 8 – Configure CloudWatch Logging
 
 AWS Lambda automatically integrates with Amazon CloudWatch Logs.
 
-The Python print() statements in the functions are sent to CloudWatch Logs.
+The Python `print()` statements in the functions are sent to CloudWatch Logs.
 
 Navigate to:
 
@@ -583,75 +533,49 @@ CloudWatch → Logs → Log groups.
 
 Find:
 
+```text
 /aws/lambda/ec2-auto-start
 /aws/lambda/ec2-auto-stop
+```
 
 Open the relevant log group and inspect the latest log stream.
 
 You can monitor:
 
-Lambda execution start.
+- Lambda execution start.
+- Matching EC2 instance IDs.
+- EC2 start/stop operations.
+- SNS notification publishing.
+- Runtime exceptions.
 
-Matching EC2 instance IDs.
+Both Lambda execution roles should have `AWSLambdaBasicExecutionRole` attached.
 
-EC2 start/stop operations.
-
-SNS notification publishing.
-
-Runtime exceptions.
-
-Both Lambda execution roles should have AWSLambdaBasicExecutionRole attached.
-
-12. Step 9 – Verify the Complete Automation
+## 12. Step 9 – Verify the Complete Automation
 
 After configuring both schedules, verify the complete workflow.
 
-Time
-
-Trigger
-
-Expected action
-
-9:00 AM IST
-
-EventBridge
-
-Start tagged Dev instances
-
-9:00 PM IST
-
-EventBridge
-
-Stop tagged Dev instances
+| Time | Trigger | Expected action |
+|---|---|---|
+| 9:00 AM IST | EventBridge | Start tagged Dev instances |
+| 9:00 PM IST | EventBridge | Stop tagged Dev instances |
 
 Verify that:
 
-Both development instances are managed automatically.
+- Both development instances are managed automatically.
+- The production instance is excluded.
+- SNS emails are received.
+- Lambda executions appear in CloudWatch Logs.
+- Both schedules are enabled.
 
-The production instance is excluded.
 
-SNS emails are received.
+## 12. Resource Cleanup
 
-Lambda executions appear in CloudWatch Logs.
+After completing your demonstration:
 
-Both schedules are enabled.
-
-The EC2 API requests are asynchronous. The SNS success messages indicate that AWS accepted the start/stop requests, not necessarily that the final EC2 states have already been reached.
-
-14. Resource Cleanup
-
-- After completing your demonstration:
-
-- Disable and delete both EventBridge schedules.
-
-- Delete the two Lambda functions.
-
-- Delete the SNS email subscription and topic if no longer required.
-
-- Delete custom IAM policies and execution roles if they are no longer used.
-
-- Terminate the test EC2 instances if they are no longer required.
-
-- Review attached EBS volumes, Elastic IPs and other associated resources.
-
-- Verify that no unnecessary billable resources remain.
+1. Disable and delete both EventBridge schedules.
+2. Delete the two Lambda functions.
+3. Delete the SNS email subscription and topic if no longer required.
+4. Delete custom IAM policies and execution roles if they are no longer used.
+5. Terminate the test EC2 instances if they are no longer required.
+6. Review attached EBS volumes, Elastic IPs and other associated resources.
+7. Verify that no unnecessary billable resources remain.
