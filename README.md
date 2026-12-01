@@ -570,7 +570,7 @@ Verify that:
 - Both schedules are enabled.
 
 
-## 12. Resource Cleanup
+## 13. Resource Cleanup
 
 After completing your demonstration:
 
