@@ -1,5 +1,9 @@
 # AWS EC2 Automated Start/Stop using AWS Lambda, EventBridge and SNS
 
+
+![alt text](<AWS EC2 Automation Architecture.png>)
+
+
 ## 1. Project Overview
 
 This project automates the starting and stopping of Amazon EC2 instances using AWS Lambda and Amazon EventBridge Scheduler.
@@ -10,8 +14,8 @@ The solution uses tag-based resource selection, so only explicitly tagged instan
 
 ### Key Features
 
-- Automatically start development EC2 instances at 9:00 AM IST.
-- Automatically stop development EC2 instances at 9:00 PM IST.
+- Automatically start development EC2 instances at 9:00 AM IST (MON-FRI).
+- Automatically stop development EC2 instances at 9:00 PM IST (MON-FRI).
 - Identify instances dynamically using EC2 tags.
 - Send email notifications using Amazon SNS.
 - Monitor Lambda execution through Amazon CloudWatch Logs.
@@ -74,7 +78,6 @@ Launch three Ubuntu EC2 instances.
 |---|---|---|
 | EC2 Instance 1 | Dev | true |
 | EC2 Instance 2 | Dev | true |
-| EC2 Instance 3 | Prod | Not configured |
 
 ### Configure EC2 Tags
 
@@ -439,7 +442,7 @@ Expected result:
 
 - Dev Instance 1: Stopped.
 - Dev Instance 2: Stopped.
-- Prod Instance: Running.
+
 
 ### Test Auto-Start
 
@@ -453,7 +456,6 @@ Expected result:
 
 - Dev Instance 1: Running.
 - Dev Instance 2: Running.
-- Prod Instance: Unaffected.
 
 ## 10. Step 7 – Configure EventBridge Scheduler
 
@@ -471,7 +473,7 @@ Configure:
 |---|---|
 | Schedule name | stop-project-auto-start |
 | Schedule type | Recurring |
-| Frequency | Daily |
+| Frequency | MON-FRI |
 | Time | 09:00 AM |
 | Timezone | Asia/Kolkata |
 | Flexible time window | Off |
@@ -479,7 +481,7 @@ Configure:
 Cron expression:
 
 ```text
-cron(0 9 * * ? *)
+cron(0 9 * * MON-FRI *)
 ```
 
 Target configuration:
@@ -500,7 +502,7 @@ Create another schedule with:
 |---|---|
 | Schedule name | stop-project-auto-stop |
 | Schedule type | Recurring |
-| Frequency | Daily |
+| Frequency | MON-FRI |
 | Time | 09:00 PM |
 | Timezone | Asia/Kolkata |
 | Flexible time window | Off |
@@ -508,7 +510,7 @@ Create another schedule with:
 Cron expression:
 
 ```text
-cron(0 21 * * ? *)
+cron(0 21 * * MON-FRI *)
 ```
 
 Target configuration:
